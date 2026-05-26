@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../features/notes/presentation/cubit/notes_cubit.dart';
+import '../../../../features/notes/presentation/widgets/notes_section_widget.dart';
 import '../cubit/audio_player_cubit.dart';
 import '../cubit/audio_player_state.dart';
 import '../widgets/audio_progress_widget.dart';
@@ -9,28 +11,33 @@ import '../widgets/player_controls_widget.dart';
 import '../widgets/speed_selector_widget.dart';
 
 class AudioPlayerPage extends StatefulWidget {
-  const AudioPlayerPage({super.key});
+  /// Provided when navigating from a saved audio on the home page.
+  final int? savedAudioId;
+
+  const AudioPlayerPage({super.key, this.savedAudioId});
 
   @override
   State<AudioPlayerPage> createState() => _AudioPlayerPageState();
 }
 
 class _AudioPlayerPageState extends State<AudioPlayerPage> {
-  // Captured in initState while the element is still active.
-  // dispose() must NOT call context.read<>() — the element is already
-  // deactivated at that point and ancestor lookups throw an assertion.
   late final AudioPlayerCubit _cubit;
 
   @override
   void initState() {
     super.initState();
     _cubit = context.read<AudioPlayerCubit>();
+
+    final notesCubit = context.read<NotesCubit>();
+    if (widget.savedAudioId != null) {
+      notesCubit.initForSavedAudio(widget.savedAudioId!);
+    } else {
+      notesCubit.clearCurrentAudio();
+    }
   }
 
   @override
   void dispose() {
-    // Pause as soon as this page leaves the screen, regardless of how the
-    // user navigated away (back button, swipe, or programmatic pop).
     _cubit.pause();
     super.dispose();
   }
@@ -51,15 +58,20 @@ class _AudioPlayerPageState extends State<AudioPlayerPage> {
           return SafeArea(
             child: Column(
               children: [
-                Expanded(child: _AlbumArtSection(state: state)),
+                // ── Compact player section ────────────────────────────
+                _AlbumArtSection(state: state),
                 _TrackInfoSection(state: state),
                 const SizedBox(height: 8),
                 const AudioProgressWidget(),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 const PlayerControlsWidget(),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
                 _SpeedSection(state: state),
-                const SizedBox(height: 32),
+                const SizedBox(height: 12),
+
+                // ── Notes section (fills remaining space) ─────────────
+                const Divider(height: 1, color: AppTheme.pyLightGray),
+                const Expanded(child: NotesSectionWidget()),
               ],
             ),
           );
@@ -78,28 +90,28 @@ class _AlbumArtSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        width: 240,
-        height: 240,
-        margin: const EdgeInsets.symmetric(vertical: 24),
+        width: 180,
+        height: 180,
+        margin: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
           color: AppTheme.pyWhite,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
               color: AppTheme.pyRed.withValues(alpha: 0.15),
-              blurRadius: 32,
-              offset: const Offset(0, 10),
+              blurRadius: 28,
+              offset: const Offset(0, 8),
             ),
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 8,
+              blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
         ),
         child: const Icon(
           Icons.headphones,
-          size: 96,
+          size: 72,
           color: AppTheme.pyRed,
         ),
       ),
@@ -114,10 +126,9 @@ class _TrackInfoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name =
-        state is AudioPlayerLoaded
-            ? (state as AudioPlayerLoaded).audio.name
-            : 'No track selected';
+    final name = state is AudioPlayerLoaded
+        ? (state as AudioPlayerLoaded).audio.name
+        : 'No track selected';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -145,7 +156,7 @@ class _SpeedSection extends StatelessWidget {
           'Playback Speed',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         const SpeedSelectorWidget(),
       ],
     );

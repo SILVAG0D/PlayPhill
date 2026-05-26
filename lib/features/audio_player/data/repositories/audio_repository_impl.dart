@@ -14,6 +14,14 @@ class AudioRepositoryImpl implements AudioRepository {
   Future<AudioEntity> importAudio() => _datasource.pickAndLoadAudio();
 
   @override
+  Future<AudioEntity> loadFromPath(
+    String path,
+    String name,
+    Duration duration,
+  ) =>
+      _datasource.loadFromPath(path, name, duration);
+
+  @override
   Future<void> playAudio() => _datasource.play();
 
   @override

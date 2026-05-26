@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../features/notes/domain/entities/saved_audio_entity.dart';
 import '../../domain/repositories/audio_repository.dart';
 import '../../domain/usecases/change_speed_use_case.dart';
 import '../../domain/usecases/import_audio_use_case.dart';
@@ -28,6 +29,21 @@ class AudioPlayerCubit extends Cubit<AudioPlayerState> {
     this._changeSpeed,
     this._repository,
   ) : super(const AudioPlayerInitial());
+
+  Future<void> loadFromSavedAudio(SavedAudioEntity savedAudio) async {
+    try {
+      emit(const AudioPlayerLoading());
+      final audio = await _repository.loadFromPath(
+        savedAudio.localPath,
+        savedAudio.name,
+        savedAudio.duration,
+      );
+      emit(AudioPlayerLoaded(audio: audio));
+      _listenToStreams();
+    } catch (e) {
+      emit(AudioPlayerError(e.toString()));
+    }
+  }
 
   Future<void> importAudioFile() async {
     try {

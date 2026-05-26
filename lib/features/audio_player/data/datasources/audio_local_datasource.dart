@@ -1,13 +1,17 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:injectable/injectable.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/errors/exceptions.dart';
 import '../models/audio_model.dart';
 
 abstract class AudioLocalDatasource {
   Future<AudioModel> pickAndLoadAudio();
+  Future<AudioModel> loadFromPath(String path, String name, Duration duration);
   Future<void> play();
   Future<void> pause();
   Future<void> resume();
@@ -25,6 +29,38 @@ class AudioLocalDatasourceImpl implements AudioLocalDatasource {
 
   AudioLocalDatasourceImpl() : _player = AudioPlayer();
 
+  // Copy any source file into {docs}/audio/ immediately so we always hold
+  // a permanent, stable path — iOS temp/inbox paths expire unpredictably.
+  Future<String> _copyToPermanentStorage(
+    String sourcePath,
+    String originalName,
+  ) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final audioDir = Directory(p.join(dir.path, 'audio'));
+    if (!await audioDir.exists()) {
+      await audioDir.create(recursive: true);
+    }
+    final ext = p.extension(originalName);
+    final destName = '${DateTime.now().millisecondsSinceEpoch}$ext';
+    final destPath = p.join(audioDir.path, destName);
+    await File(sourcePath).copy(destPath);
+    return destPath;
+  }
+
+  @override
+  Future<AudioModel> loadFromPath(
+    String path,
+    String name,
+    Duration duration,
+  ) async {
+    try {
+      final loaded = await _player.setFilePath(path) ?? duration;
+      return AudioModel(path: path, name: name, duration: loaded);
+    } catch (e) {
+      throw AudioPlaybackException(e.toString());
+    }
+  }
+
   @override
   Future<AudioModel> pickAndLoadAudio() async {
     // FileType.custom + allowedExtensions forces the document picker on iOS,
@@ -40,16 +76,20 @@ class AudioLocalDatasourceImpl implements AudioLocalDatasource {
     }
 
     final file = result.files.first;
-    final path = file.path;
+    final sourcePath = file.path;
 
-    if (path == null) {
+    if (sourcePath == null) {
       throw const AudioImportException('Could not resolve file path');
     }
 
-    final duration = await _player.setFilePath(path) ?? Duration.zero;
+    // Copy to permanent storage before the picker's temp file expires.
+    final permanentPath =
+        await _copyToPermanentStorage(sourcePath, file.name);
+
+    final duration = await _player.setFilePath(permanentPath) ?? Duration.zero;
 
     return AudioModel(
-      path: path,
+      path: permanentPath,
       name: p.basenameWithoutExtension(file.name),
       duration: duration,
     );
