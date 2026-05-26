@@ -1,0 +1,55 @@
+name: play_phill
+description: "Phil Young's English School audio player."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.7.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  flutter_bloc: ^8.1.6
+  equatable: ^2.0.5
+  get_it: ^8.0.2
+  injectable: ^2.4.4
+  file_picker: ^9.0.0
+  just_audio: ^0.9.42
+  path: ^1.9.0
+  audio_session: ^0.1.25
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^5.0.0
+  injectable_generator: ^2.6.2
+  build_runner: ^2.4.13
+  flutter_launcher_icons: ^0.14.3
+  flutter_native_splash: ^2.4.6
+
+# ── App icon (flutter_launcher_icons) ────────────────────────────────
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#E8341A"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
+  min_sdk_android: 21
+
+# ── Splash screen (flutter_native_splash) ────────────────────────────
+flutter_native_splash:
+  color: "#F0E5D0"
+  image: assets/splash/splash_logo.png
+  android: true
+  ios: true
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icon/
+    - assets/splash/
