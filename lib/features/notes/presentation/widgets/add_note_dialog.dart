@@ -14,6 +14,7 @@ class AddNoteDialog extends StatefulWidget {
 
 class _AddNoteDialogState extends State<AddNoteDialog> {
   final _controller = TextEditingController();
+  bool _showEmptyError = false;
 
   @override
   void dispose() {
@@ -25,6 +26,7 @@ class _AddNoteDialogState extends State<AddNoteDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppTheme.pyWhite,
+      scrollable: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: const Text(
         'Add Note',
@@ -54,17 +56,25 @@ class _AddNoteDialogState extends State<AddNoteDialog> {
           TextField(
             controller: _controller,
             autofocus: true,
-            maxLines: 4,
-            minLines: 2,
+            maxLines: 6,
+            minLines: 4,
             textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) {
+              if (_showEmptyError) setState(() => _showEmptyError = false);
+            },
             decoration: InputDecoration(
               hintText: 'Write your note here…',
               hintStyle: const TextStyle(color: AppTheme.pyLightGray),
+              errorText: _showEmptyError ? 'Please enter a note' : null,
               filled: true,
               fillColor: AppTheme.pyCream,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppTheme.pyRed),
               ),
               contentPadding: const EdgeInsets.all(12),
             ),
@@ -82,9 +92,11 @@ class _AddNoteDialogState extends State<AddNoteDialog> {
         ElevatedButton(
           onPressed: () {
             final text = _controller.text.trim();
-            if (text.isNotEmpty) {
-              Navigator.of(context).pop(text);
+            if (text.isEmpty) {
+              setState(() => _showEmptyError = true);
+              return;
             }
+            Navigator.of(context).pop(text);
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.pyRed,

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/errors/exceptions.dart';
+
 import '../../../../features/notes/domain/entities/saved_audio_entity.dart';
 import '../../domain/repositories/audio_repository.dart';
 import '../../domain/usecases/change_speed_use_case.dart';
@@ -51,6 +53,12 @@ class AudioPlayerCubit extends Cubit<AudioPlayerState> {
       final audio = await _importAudio();
       emit(AudioPlayerLoaded(audio: audio));
       _listenToStreams();
+    } on AudioImportException catch (e) {
+      if (e.message == 'No file selected') {
+        emit(const AudioPlayerInitial());
+      } else {
+        emit(AudioPlayerError(e.message));
+      }
     } catch (e) {
       emit(AudioPlayerError(e.toString()));
     }

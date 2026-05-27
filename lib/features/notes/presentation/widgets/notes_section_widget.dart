@@ -31,14 +31,45 @@ class NotesSectionWidget extends StatelessWidget {
     }
   }
 
+  void _guardedShowAddNote(BuildContext context) {
+    final playerState = context.read<AudioPlayerCubit>().state;
+    if (playerState is! AudioPlayerLoaded) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please insert audio to continue'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    _showAddNoteDialog(context, playerState.audio, playerState.position);
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AudioPlayerCubit, AudioPlayerState>(
       builder: (context, playerState) {
-        if (playerState is! AudioPlayerLoaded) return const SizedBox.shrink();
-
-        final audio = playerState.audio;
-        final position = playerState.position;
+        if (playerState is! AudioPlayerLoaded) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.music_off_outlined,
+                  size: 48,
+                  color: AppTheme.pyLightGray,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Please insert audio to continue',
+                  style: TextStyle(color: AppTheme.pyGray, fontSize: 14),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        }
 
         return BlocBuilder<NotesCubit, NotesState>(
           builder: (context, notesState) {
@@ -85,8 +116,7 @@ class NotesSectionWidget extends StatelessWidget {
                       ],
                       const Spacer(),
                       TextButton.icon(
-                        onPressed: () =>
-                            _showAddNoteDialog(context, audio, position),
+                        onPressed: () => _guardedShowAddNote(context),
                         icon: const Icon(Icons.add, size: 16),
                         label: const Text('Add'),
                         style: TextButton.styleFrom(
@@ -102,36 +132,38 @@ class NotesSectionWidget extends StatelessWidget {
                 const Divider(height: 1, color: AppTheme.pyLightGray),
 
                 // Notes list or empty state
-                Expanded(
-                  child: notesState.currentNotes.isEmpty
-                      ? _EmptyNotes(
-                          onAdd: () =>
-                              _showAddNoteDialog(context, audio, position),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          itemCount: notesState.currentNotes.length,
-                          separatorBuilder: (_, __) => const Divider(
-                            height: 1,
-                            indent: 20,
-                            endIndent: 20,
-                            color: AppTheme.pyLightGray,
-                          ),
-                          itemBuilder: (context, index) {
-                            final note = notesState.currentNotes[index];
-                            return _NoteItem(
-                              content: note.content,
-                              position: note.audioPosition,
-                              onDelete: () => context
-                                  .read<NotesCubit>()
-                                  .deleteNote(note.id),
-                              onSeek: () => context
-                                  .read<AudioPlayerCubit>()
-                                  .seekTo(note.audioPosition),
-                            );
-                          },
-                        ),
-                ),
+                if (notesState.currentNotes.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: _EmptyNotes(
+                      onAdd: () => _guardedShowAddNote(context),
+                    ),
+                  )
+                else
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    itemCount: notesState.currentNotes.length,
+                    separatorBuilder: (_, __) => const Divider(
+                      height: 1,
+                      indent: 20,
+                      endIndent: 20,
+                      color: AppTheme.pyLightGray,
+                    ),
+                    itemBuilder: (context, index) {
+                      final note = notesState.currentNotes[index];
+                      return _NoteItem(
+                        content: note.content,
+                        position: note.audioPosition,
+                        onDelete: () =>
+                            context.read<NotesCubit>().deleteNote(note.id),
+                        onSeek: () => context
+                            .read<AudioPlayerCubit>()
+                            .seekTo(note.audioPosition),
+                      );
+                    },
+                  ),
               ],
             );
           },

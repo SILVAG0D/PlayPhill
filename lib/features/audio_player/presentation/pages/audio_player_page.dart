@@ -56,23 +56,25 @@ class _AudioPlayerPageState extends State<AudioPlayerPage> {
         },
         builder: (context, state) {
           return SafeArea(
-            child: Column(
-              children: [
-                // ── Compact player section ────────────────────────────
-                _AlbumArtSection(state: state),
-                _TrackInfoSection(state: state),
-                const SizedBox(height: 8),
-                const AudioProgressWidget(),
-                const SizedBox(height: 12),
-                const PlayerControlsWidget(),
-                const SizedBox(height: 16),
-                _SpeedSection(state: state),
-                const SizedBox(height: 12),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  // ── Compact player section ──────────────────────────
+                  _AlbumArtSection(state: state),
+                  _TrackInfoSection(state: state),
+                  const SizedBox(height: 8),
+                  const AudioProgressWidget(),
+                  const SizedBox(height: 12),
+                  const PlayerControlsWidget(),
+                  const SizedBox(height: 16),
+                  _SpeedSection(state: state),
+                  const SizedBox(height: 12),
 
-                // ── Notes section (fills remaining space) ─────────────
-                const Divider(height: 1, color: AppTheme.pyLightGray),
-                const Expanded(child: NotesSectionWidget()),
-              ],
+                  // ── Notes section ───────────────────────────────────
+                  const Divider(height: 1, color: AppTheme.pyLightGray),
+                  const NotesSectionWidget(),
+                ],
+              ),
             ),
           );
         },
@@ -90,9 +92,9 @@ class _AlbumArtSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        width: 180,
-        height: 180,
-        margin: const EdgeInsets.symmetric(vertical: 16),
+        width: 120,
+        height: 120,
+        margin: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: AppTheme.pyWhite,
           borderRadius: BorderRadius.circular(18),
@@ -111,7 +113,7 @@ class _AlbumArtSection extends StatelessWidget {
         ),
         child: const Icon(
           Icons.headphones,
-          size: 72,
+          size: 52,
           color: AppTheme.pyRed,
         ),
       ),
